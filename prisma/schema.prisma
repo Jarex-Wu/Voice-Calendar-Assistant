@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model CalendarEvent {
+  id                   String   @id @default(cuid())
+  title                String
+  description          String?
+  startAt              DateTime
+  endAt                DateTime
+  timezone             String   @default("Asia/Shanghai")
+  isAllDay             Boolean  @default(false)
+  reminderMinutes      Int?
+  recurrenceRule       String?
+  status               String   @default("confirmed")
+  source               String   @default("local")
+  originalUserText     String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([startAt, endAt])
+  @@index([title])
+  @@index([status])
+}
+
+model ConversationSession {
+  id                     String          @id @default(cuid())
+  state                  String          @default("idle")
+  currentIntent          String?
+  currentPendingActionId String?
+  contextJson            String          @default("{}")
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  expiresAt              DateTime
+  pendingActions         PendingAction[]
+
+  @@index([expiresAt])
+}
+
+model PendingAction {
+  id                  String              @id @default(cuid())
+  sessionId           String
+  session             ConversationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  actionType          String
+  payloadJson         String
+  confirmationSummary String
+  status              String              @default("pending")
+  expiresAt           DateTime
+  executedAt          DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([sessionId, status])
+  @@index([expiresAt])
+}
